@@ -1,6 +1,6 @@
 # Multilingual Audio Pipeline (Pixel Learning Co.)
 
-This project uses GitHub Actions and AWS services to turn `.mp3` files into:
+This project uses GitHub Actions and AWS services to turn source audio files (`.mp3` or `.m4a`) into:
 - transcripts
 - translated text
 - translated speech audio
@@ -9,7 +9,7 @@ It is designed for accessibility and localization workflows, so one audio input 
 
 ## Architecture Flow
 
-1. Add `.mp3` files to `audio_inputs/`.
+1. Add `.mp3` or `.m4a` files to `audio_inputs/`.
 2. GitHub Actions runs `process_audio.py`.
 3. Script uploads source audio to S3 under `{ENV_PREFIX}/audio_inputs/`.
 4. Amazon Transcribe generates transcript text.
@@ -26,7 +26,7 @@ It is designed for accessibility and localization workflows, so one audio input 
 - `requirements.txt`: Python dependencies (`boto3`).
 - `.github/workflows/on_pull_request.yml`: Runs on PR to `main`, uses `ENV_PREFIX=beta`.
 - `.github/workflows/on_merge.yml`: Runs on push to `main`, uses `ENV_PREFIX=prod`.
-- `audio_inputs/`: Put source `.mp3` files here.
+- `audio_inputs/`: Put source `.mp3` or `.m4a` files here.
 
 ## AWS Setup
 
@@ -67,7 +67,7 @@ Important:
 
 ## How To Run Through GitHub Actions
 
-1. Add one or more `.mp3` files to `audio_inputs/`.
+1. Add one or more `.mp3` or `.m4a` files to `audio_inputs/`.
 2. Create a branch, commit, and push.
 3. Open a pull request to `main`:
    - PR workflow runs and uploads to `beta/...`
@@ -109,10 +109,10 @@ For `lesson1.mp3` and languages `es,fr`:
 
 - No outputs generated
   - Check if `audio_inputs/` is empty.
-  - Script exits gracefully when there are no `.mp3` files.
+  - Script exits gracefully when there are no supported files (`.mp3`, `.m4a`).
 
-- Non-audio files in `audio_inputs/`
-  - Script logs and skips non-`.mp3` files.
+- Unsupported files in `audio_inputs/`
+  - Script logs and skips files that are not `.mp3` or `.m4a`.
 
 - Translation or Polly errors
   - Confirm the region supports Translate and Polly voices for your target languages.

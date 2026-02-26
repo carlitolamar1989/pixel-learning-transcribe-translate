@@ -11,6 +11,11 @@ from urllib.request import urlopen
 
 import boto3
 
+SUPPORTED_INPUT_FORMATS = {
+    ".mp3": "mp3",
+    ".m4a": "mp4",
+}
+
 
 def get_required_env(name: str) -> str:
     value = os.getenv(name, "").strip()
@@ -78,8 +83,23 @@ def sanitize_job_name_part(value: str) -> str:
     return cleaned[:60] or "audio"
 
 
+def get_media_format_for_file(input_file: Path) -> str:
+    media_format = SUPPORTED_INPUT_FORMATS.get(input_file.suffix.lower())
+    if not media_format:
+        supported = ", ".join(sorted(SUPPORTED_INPUT_FORMATS.keys()))
+        raise ValueError(
+            f"Unsupported input file extension for {input_file.name}. Supported: {supported}"
+        )
+    return media_format
+
+
 def start_transcribe_job_with_retry(
-    transcribe, base_name: str, media_uri: str, language_code: str, max_attempts: int = 5
+    transcribe,
+    base_name: str,
+    media_uri: str,
+    media_format: str,
+    language_code: str,
+    max_attempts: int = 5,
 ) -> str:
     safe_base = sanitize_job_name_part(base_name)
     for attempt in range(1, max_attempts + 1):
@@ -89,7 +109,7 @@ def start_transcribe_job_with_retry(
             transcribe.start_transcription_job(
                 TranscriptionJobName=job_name,
                 Media={"MediaFileUri": media_uri},
-                MediaFormat="mp3",
+                MediaFormat=media_format,
                 LanguageCode=language_code,
             )
             return job_name
@@ -153,6 +173,7 @@ def process_single_file(
     target_languages: List[str],
 ) -> None:
     stem = input_file.stem
+    media_format = get_media_format_for_file(input_file)
     input_key = f"{env_prefix}/audio_inputs/{input_file.name}"
     transcript_key = f"{env_prefix}/transcripts/{stem}.txt"
 
@@ -164,6 +185,7 @@ def process_single_file(
         transcribe=transcribe,
         base_name=stem,
         media_uri=media_uri,
+        media_format=media_format,
         language_code=source_lang_transcribe,
     )
 
@@ -225,22 +247,23 @@ def process_single_file(
             print(f"Warning: could not delete Transcribe job {job_name}: {exc}")
 
 
-def list_mp3_files(input_dir: Path) -> List[Path]:
+def list_audio_files(input_dir: Path) -> List[Path]:
     if not input_dir.exists():
         print("No audio_inputs directory found; nothing to process.")
         return []
 
     all_files = sorted([p for p in input_dir.iterdir() if p.is_file()])
-    mp3_files = []
+    audio_files = []
     for file in all_files:
-        if file.suffix.lower() == ".mp3":
-            mp3_files.append(file)
+        if file.suffix.lower() in SUPPORTED_INPUT_FORMATS:
+            audio_files.append(file)
         else:
-            print(f"Skipping non-mp3 file: {file.name}")
+            print(f"Skipping unsupported file extension: {file.name}")
 
-    if not mp3_files:
-        print("No .mp3 files found in audio_inputs; nothing to process.")
-    return mp3_files
+    if not audio_files:
+        supported = ", ".join(sorted(SUPPORTED_INPUT_FORMATS.keys()))
+        print(f"No supported audio files ({supported}) found in audio_inputs; nothing to process.")
+    return audio_files
 
 
 def main() -> int:
@@ -255,7 +278,7 @@ def main() -> int:
         print(f"Configuration error: {exc}")
         return 1
 
-    files = list_mp3_files(Path("audio_inputs"))
+    files = list_audio_files(Path("audio_inputs"))
     if not files:
         return 0
 
