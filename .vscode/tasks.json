@@ -1,0 +1,83 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Run Audio Pipeline (Prompted Env)",
+      "type": "shell",
+      "command": "${workspaceFolder}/.venv/bin/python",
+      "args": [
+        "${workspaceFolder}/process_audio.py"
+      ],
+      "options": {
+        "env": {
+          "S3_BUCKET": "${input:s3Bucket}",
+          "AWS_REGION": "${input:awsRegion}",
+          "ENV_PREFIX": "${input:envPrefix}",
+          "AWS_ACCESS_KEY_ID": "${input:awsAccessKeyId}",
+          "AWS_SECRET_ACCESS_KEY": "${input:awsSecretAccessKey}",
+          "TARGET_LANGUAGE_CODES": "${input:targetLanguageCodes}",
+          "SOURCE_LANGUAGE_CODE": "${input:sourceLanguageCode}",
+          "SOURCE_TRANSLATE_LANGUAGE_CODE": "${input:sourceTranslateLanguageCode}"
+        }
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true
+      },
+      "problemMatcher": []
+    }
+  ],
+  "inputs": [
+    {
+      "id": "s3Bucket",
+      "type": "promptString",
+      "description": "S3 bucket name"
+    },
+    {
+      "id": "awsRegion",
+      "type": "promptString",
+      "description": "AWS region",
+      "default": "us-east-1"
+    },
+    {
+      "id": "envPrefix",
+      "type": "pickString",
+      "description": "Environment prefix",
+      "options": [
+        "beta",
+        "prod"
+      ],
+      "default": "beta"
+    },
+    {
+      "id": "awsAccessKeyId",
+      "type": "promptString",
+      "description": "AWS access key ID"
+    },
+    {
+      "id": "awsSecretAccessKey",
+      "type": "promptString",
+      "description": "AWS secret access key",
+      "password": true
+    },
+    {
+      "id": "targetLanguageCodes",
+      "type": "promptString",
+      "description": "Target language codes (comma-separated)",
+      "default": "es,fr"
+    },
+    {
+      "id": "sourceLanguageCode",
+      "type": "promptString",
+      "description": "Transcribe source language code",
+      "default": "en-US"
+    },
+    {
+      "id": "sourceTranslateLanguageCode",
+      "type": "promptString",
+      "description": "Translate source language code",
+      "default": "en"
+    }
+  ]
+}
